@@ -1,7 +1,7 @@
 import streamlit as st 
 import pandas as pd
 import logika
-
+import grafik
 st.markdown("# Cek Kekontinuan Fungsi #")
 
 st.write("Bagian Kiri f(x) = px + q, x < a")
@@ -41,3 +41,4 @@ if btn:
         st.error("TIDAK KONTINU")
     tabel = pd.DataFrame(logika.tabel_nilai(p,q,r,s,t,a),columns=["x","f(x)"])
     st.dataframe(tabel,hide_index=True)
+    st.pyplot(grafik.buat_grafik(p,q,r,s,t,a))

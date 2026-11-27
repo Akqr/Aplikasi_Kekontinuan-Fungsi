@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import math
-
 def buat_grafik(p,q,r,s,t,a):
     a = float(a)
     p = float(p)
