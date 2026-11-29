@@ -8,7 +8,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image
 
-TINTA = "#5b6b82"
+TINTA = "#6B7F99"
 
 
 def _svg(isi, lebar=200, tinggi=200, gaya=""):
@@ -60,7 +60,7 @@ LIMAS = (
 PARABOLA = (
     '<path d="M20 160 H185 M60 185 V20"/><path d="M178 155 L185 160 L178 165 M55 27 L60 20 L65 27"/>'
     '<path d="M25 150 L100 115"/><circle cx="100" cy="115" r="4"/>'
-    '<path d="M100 75 Q135 110 175 30"/><circle cx="100" cy="75" r="4" fill="#5b6b82"/>'
+    '<path d="M100 75 Q135 110 175 30"/><circle cx="100" cy="75" r="4" fill="#6B7F99"/>'
     '<path d="M100 75 V160" stroke-dasharray="4 5"/>' + _huruf(100, 178, "a"))
 
 def _spiral():
@@ -118,7 +118,7 @@ def _mandelbrot(lebar=360, tinggi=300, ulang=60):
         hitung += aktif
     pekat = np.clip((hitung - 3) / (ulang - 3), 0, 1) ** 0.5
     gambar = np.zeros((tinggi, lebar, 4), dtype=np.uint8)
-    gambar[..., :3] = (60, 76, 104)
+    gambar[..., :3] = (107, 127, 153)
     gambar[..., 3] = (pekat * 255).astype(np.uint8)  # latar tembus pandang
     wadah = io.BytesIO()
     Image.fromarray(gambar, "RGBA").save(wadah, format="PNG")
@@ -154,17 +154,18 @@ CSS = """
                    linear-gradient(90deg, rgba(31,78,121,.07) 1px, transparent 1px);
   background-size:28px 28px;}
 [data-testid="stHeader"] {background:transparent;}
-h1, h2, h3, h4 {font-family:'Crimson Pro', Georgia, serif !important; color:#16324f;}
-.spanduk {background:linear-gradient(120deg,#16324f,#2f6690); color:white; border-radius:18px;
-  padding:22px 28px; box-shadow:0 10px 28px rgba(22,50,79,.28); margin-bottom:8px;}
-.spanduk .judul {font-family:'Crimson Pro', Georgia, serif; font-size:2.3rem; font-weight:700;
-  line-height:1.15;}
-.spanduk .sub {opacity:.85; margin-top:4px;}
-.st-key-kartu_input, .st-key-kartu_hasil, .st-key-kartu_cara {background:rgba(255,255,255,.93);
-  border:1px solid #d8dee8; border-top:4px solid #2f6690; border-radius:16px; padding:18px;
-  box-shadow:0 6px 20px rgba(22,50,79,.10);}
+h1, h2, h3, h4 {font-family:'Crimson Pro', Georgia, serif !important; color:#1F3A5F;}
+.judul-halaman {font-family:'Crimson Pro', Georgia, serif; font-size:2.1rem; font-weight:700;
+  color:#1F3A5F; border-bottom:2px solid #C8861A; display:inline-block; line-height:1.3;}
+.block-container {padding-top:3rem; padding-bottom:5rem;}
+.st-key-kartu_input, .st-key-kartu_hasil, .st-key-kartu_cara, .st-key-kartu_grafik,
+.st-key-kartu_tabel {background:rgba(255,253,248,.94); border:1px solid #D9D6CB;
+  border-radius:14px; padding:14px; box-shadow:0 4px 14px rgba(31,58,95,.08);}
 .stButton button {border-radius:999px; transition:transform .15s, box-shadow .15s;}
-.stButton button:hover {transform:translateY(-2px); box-shadow:0 5px 12px rgba(22,50,79,.22);}
+.stButton button:hover {transform:translateY(-2px); box-shadow:0 5px 12px rgba(31,58,95,.2);}
+.status {border-radius:10px; padding:12px 14px; margin-bottom:10px; border-left:5px solid;}
+.status.ya {background:#E8F0E6; border-color:#4F7A52; color:#2F4F32;}
+.status.tidak {background:#F6E7E3; border-color:#A8493B; color:#6E2F26;}
 .hiasan {position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0;
   -webkit-mask-image:radial-gradient(ellipse at center, rgba(0,0,0,.35) 25%, #000 85%);
   mask-image:radial-gradient(ellipse at center, rgba(0,0,0,.35) 25%, #000 85%);
@@ -172,12 +173,8 @@ h1, h2, h3, h4 {font-family:'Crimson Pro', Georgia, serif !important; color:#163
 @keyframes hadir {from {opacity:0;} to {opacity:1;}}
 .hiasan img {position:absolute; opacity:.3; mix-blend-mode:multiply;
   animation:melayang ease-in-out infinite alternate;}
-/* kartu berada di depan hiasan */
-.spanduk, .st-key-kartu_input, .st-key-kartu_hasil, .st-key-kartu_cara {position:relative; z-index:1;}
-/* panel cara ikut menempel di layar saat halaman digulir */
-@media (min-width:700px) {
-  [data-testid="stColumn"]:has(.st-key-kartu_cara) {position:sticky; top:64px;
-    align-self:flex-start; max-height:calc(100vh - 80px); overflow-y:auto; z-index:2;}}
+/* konten berada di depan hiasan */
+.judul-halaman, [class*="st-key-kartu"] {position:relative; z-index:1;}
 @keyframes melayang {
   0% {transform:translate(0,0) rotate(-5deg);}
   50% {transform:translate(18px,-16px) rotate(3deg);}
@@ -211,10 +208,10 @@ def splash(judul, nomor):
     st.markdown(
         f"<style>@keyframes {anim}{{0%,75%{{opacity:1;visibility:visible}}"
         "100%{opacity:0;visibility:hidden}}</style>"
-        '<div style="position:fixed;inset:0;z-index:1000000;background:#fbfaf6;display:flex;'
+        '<div style="position:fixed;inset:0;z-index:1000000;background:#FBFAF6;display:flex;'
         "flex-direction:column;align-items:center;justify-content:center;pointer-events:none;"
         f'animation:{anim} 2.2s forwards">{sekitar}'
         f'<img src="{utama}" alt="" style="width:260px;position:relative">'
-        '<div style="font-family:Georgia,serif;font-size:1.6rem;color:#16324f;position:relative">'
+        '<div style="font-family:Georgia,serif;font-size:1.6rem;color:#1F3A5F;position:relative">'
         f"{judul}</div></div>",
         unsafe_allow_html=True)
