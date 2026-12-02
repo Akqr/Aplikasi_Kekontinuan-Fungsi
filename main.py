@@ -1,7 +1,7 @@
+import math
 from fractions import Fraction
 
 import matplotlib.pyplot as plt
-import pandas as pd
 import streamlit as st
 
 import grafik
@@ -11,9 +11,32 @@ import logika
 URL_VIDEO = ""  # isi dengan link YouTube atau nama file video
 BATAS = 1_000_000  # angka lebih besar dari ini ditolak
 
+# Contoh dari soal (Kasus C) dan dua contoh tambahan. nilai = isi kotak p, q, r, s, t, a
+CONTOH = [
+    {"label": "1. f₁ = x + 1, f₂ = x² − 1, a = 2", "asal": "contoh soal",
+     "nilai": ("1", "1", "1", "0", "-1", "2"), "kontinu": True, "fa": 3, "kiri": 3, "kanan": 3,
+     "ket": "Kontinu. f(2) = 3, limit kiri 3, limit kanan 3."},
+    {"label": "2. f₁ = x, f₂ = x² + 2, a = 1", "asal": "contoh soal",
+     "nilai": ("1", "0", "1", "0", "2", "1"), "kontinu": False, "fa": 3, "kiri": 1, "kanan": 3,
+     "ket": "Tidak kontinu. Limit kiri 1, limit kanan 3, f(1) = 3."},
+    {"label": "3. ⭐ f₁ = 3x − 1, f₂ = 2x + 1, a = 0 (r = 0)", "asal": "kasus uji wajib",
+     "nilai": ("3", "-1", "0", "2", "1", "0"), "kontinu": False, "fa": 1, "kiri": -1, "kanan": 1,
+     "ket": "Tidak kontinu. Limit kiri −1, f(0) = 1, terdapat loncatan."},
+    {"label": "4. ⭐ f₁ = x + 1, f₂ = x² − 1, a = −1", "asal": "kasus uji wajib",
+     "nilai": ("1", "1", "1", "0", "-1", "-1"), "kontinu": True, "fa": 0, "kiri": 0, "kanan": 0,
+     "ket": "Kontinu, karena f(−1) = 0 dari kedua bagian."},
+    {"label": "5. Pecahan: f₁ = ½x, f₂ = ¼, a = ½", "asal": "contoh tambahan",
+     "nilai": ("1/2", "0", "0", "0", "1/4", "1/2"), "kontinu": True,
+     "fa": Fraction(1, 4), "kiri": Fraction(1, 4), "kanan": Fraction(1, 4),
+     "ket": "Kontinu. f(½) = limit kiri = limit kanan = ¼."},
+    {"label": "6. Akar: f₁ = 2, f₂ = x², a = √2", "asal": "contoh tambahan",
+     "nilai": ("0", "2", "1", "0", "0", "sqrt(2)"), "kontinu": True, "fa": 2, "kiri": 2, "kanan": 2,
+     "ket": "Kontinu. f(√2) = limit kiri = limit kanan = 2."},
+]
+
 st.set_page_config(
     page_title="Cek Kekontinuan Fungsi",
-    page_icon="📈",
+    page_icon=hiasan.ikon(),
     layout="wide",
 )
 
@@ -21,7 +44,8 @@ st.set_page_config(
 awal = {"in_p": "1", "in_q": "1", "in_r": "1", "in_s": "0", "in_t": "-1", "in_a": "2",
         "hasil": None, "pesan_error": "", "riwayat": [], "mode_cara": False,
         "langkah": 1, "halaman_bantuan": "menu", "video": False, "video_besar": False,
-        "splash": "Cek Kekontinuan Fungsi", "nomor_splash": 0}
+        "splash": "Cek Kekontinuan Fungsi", "nomor_splash": 0,
+        "peringatan": ""}
 for kunci, nilai in awal.items():
     st.session_state.setdefault(kunci, nilai)
 ss = st.session_state
@@ -57,6 +81,7 @@ def cek():
             if abs(nilai) > BATAS:
                 raise ValueError
         except (ValueError, ZeroDivisionError, OverflowError):
+            ss.peringatan = ""
             ss.pesan_error = (f"Input {nama} tidak valid. Contoh: 3, 0.5, 1/2, sqrt(2). "
                               f"Batas angka: -{BATAS} sampai {BATAS}.")
             ss.hasil = None
@@ -71,7 +96,30 @@ def cek():
     ss.hasil = {**angka, "kiri": kiri, "kanan": kanan, "fa": fa,
                 "kontinu": logika.kontinu(kiri, kanan, fa)}
     ss.pesan_error = ""
-    ss.riwayat.append({**ss.hasil, "teks": {n: ss[f"in_{n}"] for n in "pqrsta"}})
+    # input yang nilainya sama dengan riwayat lama tidak dicatat lagi (0.5 dan 1/2 dianggap sama)
+    sama = next((nomor for nomor, lama in enumerate(ss.riwayat, start=1)
+                 if all(lama[n] == angka[n] for n in "pqrsta")), None)
+    if sama:
+        ss.peringatan = f"Input ini sama dengan riwayat #{sama}, jadi tidak dicatat lagi."
+    else:
+        ss.peringatan = ""
+        ss.riwayat.append({**ss.hasil, "teks": {n: ss[f"in_{n}"] for n in "pqrsta"}})
+
+
+def isi_contoh(nomor):
+    """Isi keenam kotak dengan salah satu contoh. Pengguna tinggal menekan Cek."""
+    for nama, nilai in zip("pqrsta", CONTOH[nomor]["nilai"]):
+        ss[f"in_{nama}"] = nilai
+    ss.pesan_error = ""
+    ss.peringatan = ""
+
+
+def contoh_cocok(h):
+    """Cari contoh yang nilainya sama dengan hasil ini. Kembalian: (nomor, contoh) atau None."""
+    for nomor, c in enumerate(CONTOH, start=1):
+        if all(h[n] == logika.ubah_ke_angka(v) for n, v in zip("pqrsta", c["nilai"])):
+            return nomor, c
+    return None
 
 
 def bersihkan():
@@ -80,22 +128,26 @@ def bersihkan():
         ss[f"in_{nama}"] = ""
     ss.hasil = None
     ss.pesan_error = ""
+    ss.peringatan = ""
     ss.mode_cara = False
     ss.langkah = 1
 
 
 def atur(kunci, nilai):
     ss[kunci] = nilai
+    ss.peringatan = ""
 
 
 def buka_cara():
     ss.mode_cara = True
     ss.langkah = 0  # mulai dari konsep
+    ss.peringatan = ""
     ss.splash = "Lihat Cara"
 
 
 def keluar_cara():
     ss.mode_cara = False
+    ss.peringatan = ""
     ss.splash = "Kembali"
 
 
@@ -107,7 +159,7 @@ def pasang_css():
     css = """
     .kartu-baris {display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
     .kartu {flex:1; min-width:110px; padding:8px; border:1px solid #D9D6CB;
-            border-radius:12px; text-align:center;}
+            border-radius:12px; text-align:center; background:#FFFDF8;}
     .kartu small {display:block; opacity:.7;}
     .kartu b {font-size:1.35rem; overflow-wrap:anywhere;}
     .menyala {border-color:#C8861A !important; background:#FBF0D6 !important;
@@ -138,16 +190,41 @@ def pasang_css():
 def bantuan():
     if ss.halaman_bantuan == "faq":
         st.button("← Kembali", on_click=atur, args=("halaman_bantuan", "menu"))
+        with st.expander("📘 Cara menggunakan aplikasi", expanded=True):
+            st.markdown(
+                "1. Isi enam kotak: **p** dan **q** untuk rumus kiri, **r**, **s**, **t** untuk "
+                "rumus kanan, dan **a** sebagai titik sambung.\n"
+                "2. Mau cepat? Tekan **📋 Contoh** untuk mengisi kotak dengan contoh dari soal.\n"
+                "3. Tekan **Cek Kekontinuan**.\n"
+                "4. Baca hasilnya: f(a), limit kiri, limit kanan, kesimpulan beserta alasan, "
+                "grafik, dan tabel nilai di sekitar a.\n"
+                "5. Tekan **📖 Tampilkan Cara** untuk melihat Konsep dan Langkah 1–4. Bagian yang "
+                "sedang dibahas akan menyala. Tekan **✕ Keluar dari Lihat Cara** untuk kembali.\n"
+                "6. Tekan **🧹 Bersihkan** untuk mengosongkan semua kotak dan mengulang.\n"
+                "7. Semua hasil tercatat di panel **Riwayat** (tanda panah di kiri atas). "
+                "Input yang sama tidak dicatat dua kali. Riwayat hilang saat halaman dimuat ulang.")
         with st.expander("Format angka apa yang bisa dimasukkan?"):
-            st.write("Bulat (3, -2), desimal (0.5 atau 0,5), pecahan (1/2), akar (sqrt(2)).")
+            st.write("Bulat (3, -2), desimal (0.5 atau 0,5), pecahan (1/2), dan akar satu angka "
+                     "seperti sqrt(2). Ekspresi seperti 1/2 + 5 tidak didukung, tulis hasilnya saja "
+                     "(11/2).")
         with st.expander("Apa arti p, q, r, s, t, dan a?"):
-            st.write("p dan q untuk rumus kiri px + q. r, s, t untuk rumus kanan "
-                     "rx² + sx + t. a adalah titik sambung.")
+            st.write("p dan q untuk rumus kiri px + q (x < a). r, s, t untuk rumus kanan "
+                     "rx² + sx + t (x ≥ a). a adalah titik sambung kedua rumus.")
+        with st.expander("Boleh r = 0?"):
+            st.write("Boleh. Bagian kanan menjadi linear sx + t. Lihat Contoh 3.")
         with st.expander("Kapan fungsi disebut kontinu?"):
-            st.write("Saat limit kiri = limit kanan = f(a).")
+            st.write("Saat limit kiri = limit kanan = f(a). Jika salah satunya berbeda, fungsi "
+                     "tidak kontinu di titik itu.")
         with st.expander("Apa arti bulatan di grafik?"):
             st.write("Bulatan penuh adalah nilai f(a). Bulatan kosong adalah nilai yang "
-                     "didekati dari kiri tetapi tidak termasuk fungsi.")
+                     "didekati dari kiri tetapi tidak termasuk fungsi (muncul saat ada loncatan).")
+        with st.expander("Kenapa hasil akar berupa angka desimal?"):
+            st.write("Akar disimpan sebagai angka pendekatan, jadi selisih yang sangat kecil "
+                     "(sekitar 0,000000001) dianggap sama. Itu hanya untuk menutupi pembulatan komputer.")
+        with st.expander("Kenapa input saya ditolak?"):
+            st.write(f"Kotak kosong, huruf, pembagian dengan nol, akar bilangan negatif, dan angka "
+                     f"di luar -{BATAS} sampai {BATAS} akan ditolak. Pesan akan menyebut kotak mana "
+                     "yang salah.")
     else:
         kiri, kanan = st.columns(2)
         kiri.button("❓ FAQ", on_click=atur, args=("halaman_bantuan", "faq"),
@@ -193,11 +270,18 @@ def tampilkan_input(ringkas=False):
             kotak_input(kolom, nama)
         st.write("**Titik sambung**")
         kotak_input(st.container(), "a")
-    tombol_cek, tombol_bersih = st.columns([2, 1])
+    tombol_cek, tombol_contoh, tombol_bersih = st.columns([2, 1, 1])
     tombol_cek.button("Cek Kekontinuan", type="primary", on_click=cek, use_container_width=True)
+    with tombol_contoh.popover("📋 Contoh", use_container_width=True):
+        st.caption("Pilih contoh, lalu tekan Cek.")
+        for nomor, c in enumerate(CONTOH):
+            st.button(c["label"], key=f"contoh_{nomor}", on_click=isi_contoh, args=(nomor,),
+                      use_container_width=True)
     tombol_bersih.button("🧹 Bersihkan", on_click=bersihkan, use_container_width=True)
     if ss.pesan_error:
         st.error(ss.pesan_error)
+    if ss.peringatan:
+        st.warning(ss.peringatan, icon="⚠️")
 
 
 def status(kontinu, pesan):
@@ -224,19 +308,32 @@ def tampilkan_kesimpulan(h):
     else:
         status(False, f"<b>TIDAK KONTINU</b> di x = {a} (loncatan), karena limit kiri "
                       f"({fmt(h['kiri'])}) tidak sama dengan limit kanan ({fmt(h['kanan'])}).")
+    cocok = contoh_cocok(h)
+    if cocok:
+        nomor, c = cocok
+        sesuai = h["kontinu"] == c["kontinu"] and all(
+            math.isclose(float(h[n]), float(c[n]), abs_tol=1e-9) for n in ("fa", "kiri", "kanan"))
+        if sesuai:
+            status(True, f"✅ Sama dengan <b>Contoh {nomor}</b> ({c['asal']}). "
+                         f"Hasil yang diharapkan: {c['ket']}")
+        else:
+            status(False, f"⚠️ Input sama dengan Contoh {nomor}, tetapi hasilnya berbeda dari "
+                          f"yang diharapkan: {c['ket']}")
 
 
 def tampilkan_tabel(h):
     with st.container(key="kartu_tabel"):
         st.write("**Nilai fungsi di sekitar titik sambung**")
         data = logika.tabel_nilai(*[h[n] for n in "pqrsta"])
-        tabel = pd.DataFrame([(float(x), float(y)) for x, y in data], columns=["x", "f(x)"])
-        tabel.insert(0, "Sisi", ["Kiri"] * 3 + ["Kanan"] * 3)
-        sisi = {2: "Kiri", 3: "Kanan"}.get(ss.langkah) if ss.mode_cara else None
-        gaya = tabel.style.format({"x": "{:.10g}", "f(x)": "{:.10g}"}).apply(
-            lambda baris: ["background-color: #F6E3B4" if baris["Sisi"] == sisi else ""] * len(baris),
-            axis=1)
-        st.dataframe(gaya, hide_index=True, use_container_width=True)
+        sisi_aktif = {2: "Kiri", 3: "Kanan"}.get(ss.langkah) if ss.mode_cara else None
+        baris = ""
+        for nomor, (x, y) in enumerate(data):
+            sisi = "Kiri" if nomor < 3 else "Kanan"
+            kelas = ("aktif " if sisi == sisi_aktif else "") + ("pisah" if nomor == 3 else "")
+            baris += (f'<tr class="{kelas}"><td>{sisi}</td><td>{fmt(x)}</td>'
+                      f"<td>{fmt(y)}</td></tr>")
+        st.markdown('<table class="tabel-nilai"><thead><tr><th>Sisi</th><th>x</th><th>f(x)</th>'
+                    f"</tr></thead><tbody>{baris}</tbody></table>", unsafe_allow_html=True)
 
 
 def tampilkan_grafik(h):
@@ -372,7 +469,8 @@ if ss.mode_cara and ss.hasil:
             tampilkan_input(ringkas=True)
     if ss.mode_cara and ss.hasil:  # input salah akan menutup mode cara
         with sisi_kiri:
-            tampilkan_kartu(ss.hasil)
+            with st.container(key="kartu_hasil"):
+                tampilkan_kartu(ss.hasil)
             if ss.langkah in (2, 3):
                 tampilkan_tabel(ss.hasil)
             else:

@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import numpy as np
 import streamlit as st
-from PIL import Image
+from PIL import Image, ImageDraw
 
 TINTA = "#6B7F99"
 
@@ -125,6 +125,77 @@ def _mandelbrot(lebar=360, tinggi=300, ulang=60):
     return "data:image/png;base64," + base64.b64encode(wadah.getvalue()).decode()
 
 
+def _bertitik(nama, bentuk, warna, jeda, lama, kelas):
+    """Garis titik-titik yang muncul perlahan. Titiknya dibuka dengan topeng (mask)."""
+    topeng = (f'<mask id="{nama}" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="275">'
+              + bentuk.replace("/>", f' class="{kelas}" style="animation-delay:{jeda}s;'
+                               f'animation-duration:{lama}s" stroke="white" stroke-width="10"/>')
+              + "</mask>")
+    titik = bentuk.replace("/>", f' stroke="{warna}" stroke-width="3" stroke-linecap="round" '
+                                 f'stroke-dasharray="0.1 8" mask="url(#{nama})"/>')
+    return topeng + titik
+
+
+def _svg_splash(nomor):
+    """Splash gaya Euclid: konstruksi Proposisi I.1 digambar dengan garis titik-titik."""
+    gaya = (
+        "<style>"
+        ".sap{stroke-dasharray:450;stroke-dashoffset:450;animation:gambar 1s ease-out forwards}"
+        ".gar{stroke-dasharray:80;stroke-dashoffset:80;animation:gambar .45s ease-out forwards}"
+        "@keyframes gambar{to{stroke-dashoffset:0}}"
+        ".muncul{opacity:0;transform-box:fill-box;transform-origin:center;"
+        "animation:timbul .4s ease-out forwards}"
+        "@keyframes timbul{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}"
+        ".nama{opacity:0;animation:tampak .4s forwards}"
+        "@keyframes tampak{to{opacity:1}}"
+        f"</style><!-- splash {nomor} -->")  # komentar ini membuat gambar dimuat ulang tiap kali
+    biru = "#1F3A5F"
+
+    def titik_kecil(x, y, warna, jeda, r=3.5):
+        return (f'<circle class="muncul" style="animation-delay:{jeda}s" cx="{x}" cy="{y}" '
+                f'r="{r}" fill="{warna}" stroke="none"/>')
+
+    def nama(x, y, teks, jeda):
+        return _huruf(x, y, teks).replace("<text", f'<text class="nama" style="animation-delay:{jeda}s"')
+
+    isi = (
+        _bertitik("ma", '<circle cx="165" cy="150" r="70"/>', TINTA, 0.1, 1.0, "sap")
+        + _bertitik("mb", '<circle cx="235" cy="150" r="70"/>', biru, 0.4, 1.0, "sap")
+        + _bertitik("mc", '<path d="M165 150 L235 150"/>', biru, 1.25, 0.45, "gar")
+        + _bertitik("md", '<path d="M165 150 L200 89.4"/>', biru, 1.6, 0.45, "gar")
+        + _bertitik("me", '<path d="M235 150 L200 89.4"/>', biru, 1.75, 0.45, "gar")
+        + titik_kecil(165, 150, biru, 0.1) + titik_kecil(235, 150, biru, 0.4)
+        + titik_kecil(200, 89.4, "#C8861A", 1.55, r=6)
+        + nama(150, 172, "A", 0.2) + nama(250, 172, "B", 0.5) + nama(200, 76, "Γ", 1.7))
+    return _svg(isi, 420, 235, gaya)
+
+
+@lru_cache(maxsize=1)
+def ikon():
+    """Ikon tab browser: dua lingkaran Euclid dan segitiga dengan puncak emas."""
+    skala, ukuran = 4, 128
+    s = ukuran * skala
+    gambar = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    pena = ImageDraw.Draw(gambar)
+    pena.rounded_rectangle([0, 0, s - 1, s - 1], radius=s // 5, fill="#FBFAF6")
+    r = s * 0.255
+    cy = s * 0.53
+    kiri, kanan = s / 2 - r / 2, s / 2 + r / 2
+    tebal = int(s * 0.045)
+
+    def lingkaran(cx, warna):
+        pena.ellipse([cx - r, cy - r, cx + r, cy + r], outline=warna, width=tebal)
+
+    lingkaran(kiri, "#6B7F99")
+    lingkaran(kanan, "#1F3A5F")
+    puncak = (s / 2, cy - r * math.sqrt(3) / 2)
+    pena.polygon([(kiri, cy), (kanan, cy), puncak], outline="#1F3A5F", width=tebal)
+    jari = s * 0.065
+    pena.ellipse([puncak[0] - jari, puncak[1] - jari, puncak[0] + jari, puncak[1] + jari],
+                 fill="#C8861A")
+    return gambar.resize((ukuran, ukuran), Image.LANCZOS)
+
+
 # (gambar, kiri %, atas %, lebar px, lama gerak detik, jeda detik)
 BENDA = [
     (_svg(PROPOSISI_1, 210), 1, 10, 170, 19, 0),
@@ -166,6 +237,23 @@ h1, h2, h3, h4 {font-family:'Crimson Pro', Georgia, serif !important; color:#1F3
 .status {border-radius:10px; padding:12px 14px; margin-bottom:10px; border-left:5px solid;}
 .status.ya {background:#E8F0E6; border-color:#4F7A52; color:#2F4F32;}
 .status.tidak {background:#F6E7E3; border-color:#A8493B; color:#6E2F26;}
+/* kartu grafik dan tabel dibuat sama tinggi */
+.st-key-kartu_grafik, .st-key-kartu_tabel {height:420px; overflow:hidden;}
+.st-key-kartu_grafik {display:flex; flex-direction:column; justify-content:center;}
+.st-key-kartu_grafik img {width:100%; height:380px; object-fit:contain;}
+.tabel-nilai {width:100%; height:340px; border-collapse:collapse; text-align:center;}
+.tabel-nilai th {background:#1F3A5F; color:#FFFDF8; font-weight:600; height:40px;}
+.tabel-nilai td, .tabel-nilai th {padding:0 8px; border-bottom:1px solid #E6E2D6;}
+.tabel-nilai tr.pisah td {border-top:2px solid #C8861A;}
+.tabel-nilai tr.aktif td {background:#F6E3B4; font-weight:600;}
+/* tombol layar penuh bawaan Streamlit pada gambar disembunyikan */
+[data-testid="StyledFullScreenButton"], [data-testid="stImage"] button,
+[data-testid="stElementToolbar"] {display:none !important;}
+/* jendela bantuan: latar redup kebiruan dan panel putih, tanpa nuansa kuning */
+[data-testid="stDialog"] {background-color:rgba(31,58,95,.35) !important;}
+[data-testid="stDialog"] > div:first-child {background-color:transparent !important;}
+[data-testid="stDialog"] div[role="dialog"] {background:#FFFFFF !important;
+  border:1px solid #D9D6CB; border-radius:16px;}
 .hiasan {position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0;
   -webkit-mask-image:radial-gradient(ellipse at center, rgba(0,0,0,.35) 25%, #000 85%);
   mask-image:radial-gradient(ellipse at center, rgba(0,0,0,.35) 25%, #000 85%);
@@ -194,24 +282,19 @@ def pasang():
 
 
 def splash(judul, nomor):
-    """Layar pembuka: konstruksi Euclid tergambar, lalu memudar sendiri."""
-    gaya = ("<style>circle,path{stroke-dasharray:600;stroke-dashoffset:600;"
-            "animation:gambar 1.3s ease forwards}path{animation-delay:.45s}"
-            "text{opacity:0;animation:muncul .4s 1.1s forwards}"
-            "@keyframes gambar{to{stroke-dashoffset:0}}@keyframes muncul{to{opacity:1}}"
-            f"/* {nomor} */</style>")
-    utama = _svg(PROPOSISI_1, 220, gaya=gaya)
+    """Layar pembuka: dua sisi bertemu di satu titik, lalu memudar sendiri (sekitar 3 detik)."""
+    utama = _svg_splash(nomor)
     sekitar = "".join(
-        f'<img src="{src}" alt="" style="position:absolute;left:{x}%;top:{y}%;width:{w}px;opacity:.35">'
+        f'<img src="{src}" alt="" style="position:absolute;left:{x}%;top:{y}%;width:{w}px;opacity:.3">'
         for src, x, y, w, _, _ in BENDA)
     anim = f"pudar{nomor}"  # nama baru agar animasi diulang setiap kali muncul
     st.markdown(
-        f"<style>@keyframes {anim}{{0%,75%{{opacity:1;visibility:visible}}"
+        f"<style>@keyframes {anim}{{0%,80%{{opacity:1;visibility:visible}}"
         "100%{opacity:0;visibility:hidden}}</style>"
         '<div style="position:fixed;inset:0;z-index:1000000;background:#FBFAF6;display:flex;'
         "flex-direction:column;align-items:center;justify-content:center;pointer-events:none;"
-        f'animation:{anim} 2.2s forwards">{sekitar}'
-        f'<img src="{utama}" alt="" style="width:260px;position:relative">'
-        '<div style="font-family:Georgia,serif;font-size:1.6rem;color:#1F3A5F;position:relative">'
-        f"{judul}</div></div>",
+        f'animation:{anim} 3s forwards">{sekitar}'
+        f'<img src="{utama}" alt="" style="width:min(460px,85vw);position:relative">'
+        '<div style="font-family:Georgia,serif;font-size:1.5rem;color:#1F3A5F;position:relative;'
+        f'margin-top:-6px">{judul}</div></div>',
         unsafe_allow_html=True)
