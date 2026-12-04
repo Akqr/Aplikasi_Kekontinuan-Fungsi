@@ -45,7 +45,7 @@ awal = {"in_p": "1", "in_q": "1", "in_r": "1", "in_s": "0", "in_t": "-1", "in_a"
         "hasil": None, "pesan_error": "", "riwayat": [], "mode_cara": False,
         "langkah": 1, "halaman_bantuan": "menu", "video": False, "video_besar": False,
         "splash": "Cek Kekontinuan Fungsi", "nomor_splash": 0,
-        "peringatan": ""}
+        "peringatan": "", "bantuan_buka": False}
 for kunci, nilai in awal.items():
     st.session_state.setdefault(kunci, nilai)
 ss = st.session_state
@@ -186,7 +186,30 @@ def pasang_css():
 
 
 # ---------- Bantuan dan miniplayer ----------
-@st.dialog("Bantuan")
+def buka_bantuan():
+    ss.halaman_bantuan = "menu"
+    ss.bantuan_buka = True
+
+
+def tutup_bantuan():
+    ss.bantuan_buka = False
+
+
+def buka_video():
+    ss.video = True
+    ss.bantuan_buka = False  # jendela bantuan tertutup, video tampil sebagai miniplayer
+
+
+def tampilkan_bantuan():
+    """Jendela bantuan buatan sendiri. Klik di luar panel atau tombol ✕ untuk menutup."""
+    st.button("Tutup", key="bantuan_luar", on_click=tutup_bantuan)  # lapisan tak terlihat
+    with st.container(key="bantuan_modal"):
+        judul, tutup = st.columns([5, 1])
+        judul.subheader("Bantuan")
+        tutup.button("✕", key="bantuan_x", on_click=tutup_bantuan)
+        bantuan()
+
+
 def bantuan():
     if ss.halaman_bantuan == "faq":
         st.button("← Kembali", on_click=atur, args=("halaman_bantuan", "menu"))
@@ -200,7 +223,7 @@ def bantuan():
                 "grafik, dan tabel nilai di sekitar a.\n"
                 "5. Tekan **📖 Tampilkan Cara** untuk melihat Konsep dan Langkah 1–4. Bagian yang "
                 "sedang dibahas akan menyala. Tekan **✕ Keluar dari Lihat Cara** untuk kembali.\n"
-                "6. Tekan **🧹 Bersihkan** untuk mengosongkan semua kotak dan mengulang.\n"
+                "6. Di tampilan utama, tekan **🧹 Bersihkan** untuk mengosongkan semua kotak dan mengulang.\n"
                 "7. Semua hasil tercatat di panel **Riwayat** (tanda panah di kiri atas). "
                 "Input yang sama tidak dicatat dua kali. Riwayat hilang saat halaman dimuat ulang.")
         with st.expander("Format angka apa yang bisa dimasukkan?"):
@@ -229,9 +252,7 @@ def bantuan():
         kiri, kanan = st.columns(2)
         kiri.button("❓ FAQ", on_click=atur, args=("halaman_bantuan", "faq"),
                     use_container_width=True)
-        if kanan.button("▶️ Video", use_container_width=True):
-            ss.video = True
-            st.rerun()  # menutup modal
+        kanan.button("▶️ Video", on_click=buka_video, use_container_width=True)
 
 
 def tampilkan_miniplayer():
@@ -270,14 +291,19 @@ def tampilkan_input(ringkas=False):
             kotak_input(kolom, nama)
         st.write("**Titik sambung**")
         kotak_input(st.container(), "a")
-    tombol_cek, tombol_contoh, tombol_bersih = st.columns([2, 1, 1])
+    if ringkas:  # mode cara: tanpa Bersihkan, karena itu menutup mode cara (gunakan tombol Keluar)
+        tombol_cek, tombol_contoh = st.columns([2, 1])
+        tombol_bersih = None
+    else:
+        tombol_cek, tombol_contoh, tombol_bersih = st.columns([2, 1, 1])
     tombol_cek.button("Cek Kekontinuan", type="primary", on_click=cek, use_container_width=True)
     with tombol_contoh.popover("📋 Contoh", use_container_width=True):
-        st.caption("Pilih contoh, lalu tekan Cek.")
+        st.caption("Pilih contoh, lalu tekan Cek. ⭐ = kasus uji wajib dari soal.")
         for nomor, c in enumerate(CONTOH):
             st.button(c["label"], key=f"contoh_{nomor}", on_click=isi_contoh, args=(nomor,),
                       use_container_width=True)
-    tombol_bersih.button("🧹 Bersihkan", on_click=bersihkan, use_container_width=True)
+    if tombol_bersih is not None:
+        tombol_bersih.button("🧹 Bersihkan", on_click=bersihkan, use_container_width=True)
     if ss.pesan_error:
         st.error(ss.pesan_error)
     if ss.peringatan:
@@ -450,9 +476,9 @@ if ss.splash:
         hiasan.splash(ss.splash, ss.nomor_splash)
     ss.splash = ""
 
-if st.button("❓", key="tombol_bantuan", help="Bantuan"):
-    ss.halaman_bantuan = "menu"
-    bantuan()
+st.button("❓", key="tombol_bantuan", help="Bantuan", on_click=buka_bantuan)
+if ss.bantuan_buka:
+    tampilkan_bantuan()
 
 wadah_video = st.container()
 if ss.video:
