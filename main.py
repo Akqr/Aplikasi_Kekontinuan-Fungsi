@@ -8,7 +8,7 @@ import grafik
 import hiasan
 import logika
 
-URL_VIDEO = "media/video_demo.mp4" if os.path.exists("media/video_demo.mp4") else "https://youtu.be/bc2eghp301A"
+URL_VIDEO = "https://youtu.be/bc2eghp301A"
 BATAS = 1_000_000  
 
 
