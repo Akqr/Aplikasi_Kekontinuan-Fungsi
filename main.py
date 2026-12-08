@@ -8,10 +8,10 @@ import grafik
 import hiasan
 import logika
 
-URL_VIDEO = ""  # isi dengan link YouTube atau nama file video
-BATAS = 1_000_000  # angka lebih besar dari ini ditolak
+URL_VIDEO = "media/video_demo.mp4"  
+BATAS = 1_000_000  
 
-# Contoh dari soal (Kasus C) dan dua contoh tambahan. nilai = isi kotak p, q, r, s, t, a
+
 CONTOH = [
     {"label": "1. f₁ = x + 1, f₂ = x² − 1, a = 2", "asal": "contoh soal",
      "nilai": ("1", "1", "1", "0", "-1", "2"), "kontinu": True, "fa": 3, "kiri": 3, "kanan": 3,
