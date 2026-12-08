@@ -38,6 +38,7 @@ st.set_page_config(
     page_title="Cek Kekontinuan Fungsi",
     page_icon=hiasan.ikon(),
     layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
 # ---------- Nilai awal (hilang kalau halaman di-refresh) ----------
