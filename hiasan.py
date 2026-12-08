@@ -215,6 +215,9 @@ CSS = """
                    linear-gradient(90deg, rgba(31,78,121,.07) 1px, transparent 1px);
   background-size:28px 28px;}
 [data-testid="stHeader"] {background:transparent;}
+[data-testid="stToolbar"] {display:none !important;}
+[data-testid="stAppDeployButton"] {display:none !important;}
+[class*="viewerBadge"] {display:none !important;}
 h1, h2, h3, h4 {font-family:'Crimson Pro', Georgia, serif !important; color:#1F3A5F;}
 .judul-halaman {font-family:'Crimson Pro', Georgia, serif; font-size:2.1rem; font-weight:700;
   color:#1F3A5F; border-bottom:2px solid #C8861A; display:inline-block; line-height:1.3;}
